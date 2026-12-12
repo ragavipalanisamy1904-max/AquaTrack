@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | AquaTrack{% endblock %}
+{% block page_heading %}Water Usage Dashboard{% endblock %}
+{% block page_subheading %}{{ goal.household_name }} &middot; Live consumption metrics &amp; saving progress{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<section class="hero-banner">
+  <div class="hero-banner-content">
+    <div class="hero-badge">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+      Smart Household Monitor
+    </div>
+    <h2>Welcome back, {{ goal.household_name }}</h2>
+    <p>
+      You have logged <strong>{{ total_records_count }}</strong> water usage record{{ total_records_count|pluralize }}.
+      Today's target is <strong>{{ goal_status.limit|floatformat:0 }} L</strong> across {{ goal.household_members }} household member{{ goal.household_members|pluralize }}.
+    </p>
+  </div>
+
+  <div class="hero-illustration">
+    <a href="{% url 'tracker:add_usage' %}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      Add Today's Usage
+    </a>
+    <a href="{% url 'tracker:analytics' %}" class="btn btn-outline">View Analytics</a>
+  </div>
+
+  <svg class="hero-wave-svg" viewBox="0 0 400 180" fill="none" aria-hidden="true">
+    <path d="M0 95C60 45 120 140 190 95C260 50 320 120 400 70V180H0V95Z" fill="#BAE6FD"/>
+    <path d="M0 125C80 80 150 155 230 115C300 80 350 135 400 105V180H0V125Z" fill="#38BDF8"/>
+  </svg>
+</section>
+
+<!-- Daily Goal Alert Banner -->
+<section class="goal-alert {{ goal_status.status }}" role="status">
+  <div class="goal-alert-left">
+    <div class="goal-alert-icon">
+      {% if goal_status.status == "exceeded" %}
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      {% elif goal_status.status == "warning" %}
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      {% else %}
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      {% endif %}
+    </div>
+    <div>
+      <strong>{{ goal_status.alert_title }}</strong>
+      <span>{{ goal_status.alert_message }}</span>
+    </div>
+  </div>
+  <a href="{% url 'tracker:settings' %}" class="btn btn-outline btn-sm">Adjust Goal</a>
+</section>
+
+<!-- 4 Primary KPI Cards -->
+<section class="kpi-grid">
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Today's Water Usage</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ today_usage|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">{{ goal_status.percent_used }}% of {{ goal_status.limit|floatformat:0 }} L daily goal</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Weekly Water Usage</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ weekly_usage|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">Last 7 days &middot; {{ days_within_goal }}/7 days under goal</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Monthly Water Usage</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ monthly_usage|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">Previous month: {{ prev_month_usage|floatformat:1 }} L</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Consumption</span>
+      <div class="kpi-icon navy">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ total_consumption|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">Across {{ total_records_count }} recorded entries</div>
+  </div>
+</section>
+
+<!-- Daily Goal & Water-Saving Progress -->
+<section class="grid-2">
+  <div class="card card-hover">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Daily Usage Goal</h3>
+        <p class="card-subtitle">Target limit: {{ goal_status.limit|floatformat:1 }} L per day</p>
+      </div>
+      <a href="{% url 'tracker:settings' %}" class="btn btn-outline btn-sm">Edit Target</a>
+    </div>
+    <div class="stat-row">
+      <span>Used Today: <strong>{{ today_usage|floatformat:1 }} L</strong></span>
+      <span>
+        {% if goal_status.exceeded_by > 0 %}
+          Over by <strong style="color: var(--red-600);">{{ goal_status.exceeded_by|floatformat:1 }} L</strong>
+        {% else %}
+          Remaining: <strong style="color: var(--emerald-600);">{{ goal_status.remaining|floatformat:1 }} L</strong>
+        {% endif %}
+      </span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill {{ goal_status.status }}" style="width: {{ goal_status.bar_percent }}%;"></div>
+    </div>
+    <div class="stat-row">
+      <span>{{ goal_status.percent_used }}% of daily allowance</span>
+      <span>Alert at {{ goal.alert_threshold_percent }}%</span>
+    </div>
+  </div>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Water-Saving Progress</h3>
+        <p class="card-subtitle">Monthly consumption vs target budget to date ({{ monthly_budget_to_date|floatformat:0 }} L)</p>
+      </div>
+      <a href="{% url 'tracker:tips' %}" class="btn btn-outline btn-sm">Saving Tips</a>
+    </div>
+    <div class="stat-row">
+      <span>Today's Saving Margin: <strong>{{ goal_status.saving_percent }}%</strong></span>
+      <span>
+        {% if monthly_saved_litres >= 0 %}
+          Saved This Month: <strong style="color: var(--emerald-600);">{{ monthly_saved_litres|floatformat:1 }} L</strong>
+        {% else %}
+          Above Budget: <strong style="color: var(--red-600);">{{ monthly_saved_litres|floatformat:1|cut:"-" }} L</strong>
+        {% endif %}
+      </span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill {% if monthly_saved_litres >= 0 %}safe{% else %}warning{% endif %}"
+           style="width: {% if monthly_saving_pct > 0 %}{{ monthly_saving_pct|floatformat:0 }}{% else %}12{% endif %}%;"></div>
+    </div>
+    <div class="stat-row">
+      <span>7-Day Goal Streak: <strong>{{ days_within_goal }} of 7 days</strong> within target</span>
+      <span>Month-to-date: <strong>{{ monthly_usage|floatformat:1 }} L</strong></span>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Charts -->
+<section class="grid-asymmetric">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Last 7 Days Consumption vs Daily Goal</h3>
+        <p class="card-subtitle">Live database readings compared with your {{ goal_status.limit|floatformat:0 }} L daily target</p>
+      </div>
+      <a href="{% url 'tracker:analytics' %}" class="btn btn-outline btn-sm">Full Analytics</a>
+    </div>
+    <div class="chart-box">
+      <canvas id="dashboardWeeklyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Usage by Category</h3>
+        <p class="card-subtitle">Distribution across household activities</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="dashboardCategoryChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Water Usage Records -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Recent Water Usage Records</h3>
+      <p class="card-subtitle">Latest entries saved in your database</p>
+    </div>
+    <a href="{% url 'tracker:usage_history' %}" class="btn btn-outline btn-sm">View All History</a>
+  </div>
+
+  {% if recent_records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in recent_records %}
+            <tr>
+              <td>{{ rec.date|date:"M d, Y" }}</td>
+              <td><span class="category-badge cat-{{ rec.category }}">{{ rec.category }}</span></td>
+              <td>{{ rec.description|default:"—" }}</td>
+              <td><span class="litres-pill">{{ rec.amount_litres|floatformat:1 }} L</span></td>
+              <td style="text-align: right;">
+                <a href="{% url 'tracker:edit_usage' rec.pk %}" class="btn btn-outline btn-sm">Edit</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+      <h4>No water usage records yet</h4>
+      <p>Start by logging your household's water usage to see live charts and savings insights.</p>
+      <a href="{% url 'tracker:add_usage' %}" class="btn btn-primary" style="margin-top: 8px;">Add First Record</a>
+    </div>
+  {% endif %}
+</section>
+
+<script id="dashboardChartsData" type="application/json">{{ charts_json|safe }}</script>
+{% endblock %}

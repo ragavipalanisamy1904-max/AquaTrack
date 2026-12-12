@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics | AquaTrack{% endblock %}
+{% block page_heading %}Water Usage Analytics{% endblock %}
+{% block page_subheading %}Interactive daily, weekly, monthly, and category-wise database charts{% endblock %}
+
+{% block content %}
+<!-- Usage Trends Summary Strip -->
+<section class="kpi-grid">
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">30-Day Daily Average</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 3v18h18"></path>
+          <path d="M7 15l4-4 4 3 5-6"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ analytics.trends.avg_daily_30|floatformat:1 }} <small>L/day</small></div>
+    <div class="kpi-meta">{{ analytics.trends.days_logged_30 }} active days logged</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Peak Usage Day</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ analytics.trends.peak_day_litres|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">{{ analytics.trends.peak_day_date }}</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">7-Day Usage Trend</span>
+      <div class="kpi-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+          <polyline points="17 6 23 6 23 12"></polyline>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">
+      {% if analytics.trends.weekly_trend_pct > 0 %}+{% endif %}{{ analytics.trends.weekly_trend_pct }}<small>%</small>
+    </div>
+    <div class="kpi-meta">Last 7d ({{ analytics.trends.last_7_total|floatformat:0 }} L) vs prior 7d ({{ analytics.trends.prior_7_total|floatformat:0 }} L)</div>
+  </div>
+
+  <div class="card card-hover kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Per-Person Daily Avg</span>
+      <div class="kpi-icon navy">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ analytics.trends.per_capita_daily|floatformat:1 }} <small>L</small></div>
+    <div class="kpi-meta">Daily goal: {{ analytics.goal_limit|floatformat:0 }} L total</div>
+  </div>
+</section>
+
+<!-- Month-over-Month Comparison Banner & Chart -->
+<section class="card" style="margin-bottom: 22px;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Monthly Comparison: {{ analytics.month_comparison.current_month_label }} vs {{ analytics.month_comparison.previous_month_label }}</h3>
+      <p class="card-subtitle">
+        Current month: <strong>{{ analytics.month_comparison.current_total|floatformat:1 }} L</strong> &middot;
+        Previous month: <strong>{{ analytics.month_comparison.previous_total|floatformat:1 }} L</strong> &middot;
+        {% if analytics.month_comparison.trend_direction == "down" %}
+          <span style="color: var(--emerald-600); font-weight: 700;">
+            Down {{ analytics.month_comparison.abs_percent_change }}% ({{ analytics.month_comparison.abs_difference|floatformat:1 }} L saved)
+          </span>
+        {% elif analytics.month_comparison.trend_direction == "up" %}
+          <span style="color: var(--red-600); font-weight: 700;">
+            Up {{ analytics.month_comparison.abs_percent_change }}% (+{{ analytics.month_comparison.abs_difference|floatformat:1 }} L)
+          </span>
+        {% else %}
+          <span style="font-weight: 700;">No change vs previous month</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="chart-box-tall">
+    <canvas id="analyticsMonthCompareChart"></canvas>
+  </div>
+</section>
+
+<!-- Daily & Weekly Charts -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Daily Water Usage</h3>
+        <p class="card-subtitle">Daily trend against your {{ analytics.goal_limit|floatformat:0 }} L target</p>
+      </div>
+      <div class="quick-range-pills" style="margin-top: 0;">
+        <button type="button" class="pill-link js-analytics-range {% if days_range == 7 %}active{% endif %}" data-days="7" style="border:none; cursor:pointer;">7D</button>
+        <button type="button" class="pill-link js-analytics-range {% if days_range == 14 %}active{% endif %}" data-days="14" style="border:none; cursor:pointer;">14D</button>
+        <button type="button" class="pill-link js-analytics-range {% if days_range == 30 %}active{% endif %}" data-days="30" style="border:none; cursor:pointer;">30D</button>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="analyticsDailyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Weekly Usage (Last 8 Weeks)</h3>
+        <p class="card-subtitle">Week-by-week consumption totals</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="analyticsWeeklyChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Monthly & Category Charts -->
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Monthly Usage (Last 6 Months)</h3>
+        <p class="card-subtitle">Longer-term household consumption history</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="analyticsMonthlyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Category-Wise Consumption</h3>
+        <p class="card-subtitle">Total litres recorded per household activity</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="analyticsCategoryChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- Category Breakdown Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Category Share Breakdown</h3>
+      <p class="card-subtitle">Exact totals and percentage share calculated from database records</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Total Consumption</th>
+          <th>Share of Usage</th>
+          <th>Visual Proportion</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in analytics.categories.items %}
+          <tr>
+            <td><span class="category-badge cat-{{ item.category }}">{{ item.category }}</span></td>
+            <td><span class="litres-pill">{{ item.total|floatformat:1 }} L</span></td>
+            <td>{{ item.share }}%</td>
+            <td style="min-width: 180px;">
+              <div class="progress-track" style="margin: 0; height: 9px;">
+                <div class="progress-fill" style="width: {{ item.share }}%; background: {{ item.color }};"></div>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script id="analyticsDataJson" type="application/json">{{ analytics_json|safe }}</script>
+{% endblock %}

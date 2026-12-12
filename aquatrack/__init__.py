@@ -1,0 +1,1 @@
+"""AquaTrack Django package initialization."""

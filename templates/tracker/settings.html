@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Settings &amp; Goals | AquaTrack{% endblock %}
+{% block page_heading %}Goal Management &amp; Settings{% endblock %}
+{% block page_subheading %}Configure daily water targets, alert thresholds, and household profile{% endblock %}
+
+{% block content %}
+<div class="grid-asymmetric">
+  <!-- Goal Settings Form -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Daily Usage Target &amp; Household Settings</h3>
+        <p class="card-subtitle">Changes update all dashboard progress bars and goal alerts immediately.</p>
+      </div>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="flash-alert error" style="margin-bottom: 16px;">
+          {{ form.non_field_errors|join:", " }}
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="id_household_name" class="form-label">Household Name *</label>
+        {{ form.household_name }}
+        {% if form.household_name.errors %}
+          <span class="field-error">{{ form.household_name.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="id_daily_limit_litres" class="form-label">Daily Water Usage Goal (Litres) *</label>
+          {{ form.daily_limit_litres }}
+          {% if form.daily_limit_litres.errors %}
+            <span class="field-error">{{ form.daily_limit_litres.errors.0 }}</span>
+          {% else %}
+            <span class="form-help">Recommended: ~135 L per person/day.</span>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_household_members" class="form-label">Household Members *</label>
+          {{ form.household_members }}
+          {% if form.household_members.errors %}
+            <span class="field-error">{{ form.household_members.errors.0 }}</span>
+          {% else %}
+            <span class="form-help">Used to calculate per-capita water metrics.</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="id_alert_threshold_percent" class="form-label">Early Warning Threshold (%) *</label>
+        {{ form.alert_threshold_percent }}
+        {% if form.alert_threshold_percent.errors %}
+          <span class="field-error">{{ form.alert_threshold_percent.errors.0 }}</span>
+        {% else %}
+          <span class="form-help">Display an early warning banner when daily consumption reaches this % (50–100%).</span>
+        {% endif %}
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button type="submit" class="btn btn-primary">Save Goal &amp; Settings</button>
+        <a href="{% url 'tracker:dashboard' %}" class="btn btn-outline">Back to Dashboard</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Live Goal Performance Panel -->
+  <aside style="display: flex; flex-direction: column; gap: 20px;">
+    <div class="card card-hover">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Live Goal Progress</h3>
+          <p class="card-subtitle">Today's status against {{ goal.daily_limit_litres|floatformat:0 }} L limit</p>
+        </div>
+      </div>
+
+      <div class="kpi-value">{{ goal_status.today_litres|floatformat:1 }} <small>/ {{ goal_status.limit|floatformat:0 }} L</small></div>
+      <div class="progress-track">
+        <div class="progress-fill {{ goal_status.status }}" style="width: {{ goal_status.bar_percent }}%;"></div>
+      </div>
+      <div class="stat-row" style="margin-bottom: 14px;">
+        <span>Used: <strong>{{ goal_status.percent_used }}%</strong></span>
+        <span>Per Person Target: <strong>{{ per_person_goal }} L/day</strong></span>
+      </div>
+
+      <div class="goal-alert {{ goal_status.status }}" style="margin-bottom: 0;">
+        <div>
+          <strong>{{ goal_status.alert_title }}</strong>
+          <span>{{ goal_status.alert_message }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom: 10px;">7-Day Goal Adherence</h3>
+      <div class="kpi-value" style="margin-bottom: 6px;">{{ days_on_target }} <small>/ 7 days</small></div>
+      <p style="margin: 0; font-size: 0.86rem; color: var(--slate-500);">
+        Number of days in the past week where your household stayed at or below your
+        <strong>{{ goal.daily_limit_litres|floatformat:0 }} L</strong> daily target.
+      </p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
