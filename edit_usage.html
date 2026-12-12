@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Water Usage | AquaTrack{% endblock %}
+{% block page_heading %}Edit Water Usage Record{% endblock %}
+{% block page_subheading %}Update saved consumption entry from {{ record.date|date:"M d, Y" }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 720px;">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Update Record #{{ record.pk }}</h3>
+      <p class="card-subtitle">Modify water amount, date, category, or description.</p>
+    </div>
+    <a href="{% url 'tracker:usage_history' %}" class="btn btn-outline btn-sm">Back to History</a>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="id_amount_litres" class="form-label">Water Usage Amount (Litres) *</label>
+        {{ form.amount_litres }}
+        {% if form.amount_litres.errors %}
+          <span class="field-error">{{ form.amount_litres.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_date" class="form-label">Date *</label>
+        {{ form.date }}
+        {% if form.date.errors %}
+          <span class="field-error">{{ form.date.errors.0 }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="id_category" class="form-label">Category *</label>
+      {{ form.category }}
+      {% if form.category.errors %}
+        <span class="field-error">{{ form.category.errors.0 }}</span>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="id_description" class="form-label">Description</label>
+      {{ form.description }}
+      {% if form.description.errors %}
+        <span class="field-error">{{ form.description.errors.0 }}</span>
+      {% endif %}
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 20px;">
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="{{ next_url }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

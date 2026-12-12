@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Add Water Usage | AquaTrack{% endblock %}
+{% block page_heading %}Add Water Usage{% endblock %}
+{% block page_subheading %}Record daily household water consumption directly to the database{% endblock %}
+
+{% block content %}
+<div class="grid-asymmetric">
+  <!-- Main Form Card -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Log Water Consumption</h3>
+        <p class="card-subtitle">Enter the amount in litres, select a category, and add an optional note.</p>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 10px; font-size: 0.8rem; font-weight: 700; color: var(--slate-500);">
+      Quick Presets (click to auto-fill):
+    </div>
+    <div class="preset-chips">
+      <button type="button" class="preset-chip" data-amount="65" data-category="Bathing" data-description="10-minute morning shower">
+        Shower (~65 L)
+      </button>
+      <button type="button" class="preset-chip" data-amount="50" data-category="Washing" data-description="Full washing machine cycle">
+        Laundry Load (~50 L)
+      </button>
+      <button type="button" class="preset-chip" data-amount="15" data-category="Cooking" data-description="Cooking & drinking preparation">
+        Cooking (~15 L)
+      </button>
+      <button type="button" class="preset-chip" data-amount="25" data-category="Cleaning" data-description="Floor mopping & surface cleaning">
+        Floor Mop (~25 L)
+      </button>
+      <button type="button" class="preset-chip" data-amount="30" data-category="Gardening" data-description="Evening plant watering">
+        Garden Watering (~30 L)
+      </button>
+    </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="flash-alert error" style="margin-bottom: 16px;">
+          {{ form.non_field_errors|join:", " }}
+        </div>
+      {% endif %}
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="id_amount_litres" class="form-label">Water Usage Amount (Litres) *</label>
+          {{ form.amount_litres }}
+          {% if form.amount_litres.errors %}
+            <span class="field-error">{{ form.amount_litres.errors.0 }}</span>
+          {% else %}
+            <span class="form-help">Enter a positive number (e.g., 45.5 L).</span>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_date" class="form-label">Date *</label>
+          {{ form.date }}
+          {% if form.date.errors %}
+            <span class="field-error">{{ form.date.errors.0 }}</span>
+          {% else %}
+            <span class="form-help">Cannot be a future date.</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="id_category" class="form-label">Category *</label>
+        {{ form.category }}
+        {% if form.category.errors %}
+          <span class="field-error">{{ form.category.errors.0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="id_description" class="form-label">Description</label>
+        {{ form.description }}
+        {% if form.description.errors %}
+          <span class="field-error">{{ form.description.errors.0 }}</span>
+        {% else %}
+          <span class="form-help">Optional activity details (max 255 characters).</span>
+        {% endif %}
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px;">
+        <button type="submit" name="action" value="save_another" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Save Usage Record
+        </button>
+        <button type="submit" name="action" value="save_dashboard" class="btn btn-navy">
+          Save &amp; View Dashboard
+        </button>
+        <a href="{% url 'tracker:usage_history' %}" class="btn btn-outline">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Live Today Status Side Panel -->
+  <aside style="display: flex; flex-direction: column; gap: 20px;">
+    <div class="card card-hover">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Today's Goal Tracker</h3>
+          <p class="card-subtitle">{{ goal.household_name }}</p>
+        </div>
+      </div>
+
+      <div class="kpi-value" style="margin-bottom: 8px;">
+        {{ goal_status.today_litres|floatformat:1 }} <small>/ {{ goal_status.limit|floatformat:0 }} L</small>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill {{ goal_status.status }}" style="width: {{ goal_status.bar_percent }}%;"></div>
+      </div>
+
+      <div class="goal-alert {{ goal_status.status }}" style="margin-bottom: 0; margin-top: 14px;">
+        <div>
+          <strong>{{ goal_status.alert_title }}</strong>
+          <span>{{ goal_status.alert_message }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom: 12px;">Typical Household Estimates</h3>
+      <ul class="tip-list">
+        <li><strong>Bathing:</strong> Bucket bath (~20 L), 8-min shower (~55–75 L)</li>
+        <li><strong>Cooking:</strong> Drinking &amp; meal prep (~10–20 L/day)</li>
+        <li><strong>Washing:</strong> Front-load washer (~45 L), hand dishwash (~25 L)</li>
+        <li><strong>Cleaning:</strong> Mopping rooms (~20–30 L)</li>
+        <li><strong>Gardening:</strong> Watering can (~15 L), hose (~60+ L)</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

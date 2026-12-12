@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Water Saving Tips | AquaTrack{% endblock %}
+{% block page_heading %}Smart Water-Saving Insights &amp; Tips{% endblock %}
+{% block page_subheading %}Personalized conservation recommendations generated from your recorded usage{% endblock %}
+
+{% block content %}
+<!-- Personalized Insights Hero -->
+<section class="hero-banner">
+  <div class="hero-banner-content">
+    <div class="hero-badge">Data-Driven Recommendations &middot; {{ insights.analysis_scope }}</div>
+    {% if insights.has_data and insights.top_category %}
+      <h2>Highest Consumption: {{ insights.top_category.category }} ({{ insights.top_category.share }}%)</h2>
+      <p>
+        Across {{ insights.total_analysed|floatformat:1 }} L analysed, reducing your top categories by just 20%
+        could save approximately <strong>{{ insights.estimated_monthly_savings|floatformat:1 }} Litres</strong>.
+      </p>
+    {% else %}
+      <h2>Start Logging to Unlock Personalized Insights</h2>
+      <p>
+        Record your daily water activities to automatically identify high-consumption categories and custom savings opportunities.
+      </p>
+    {% endif %}
+  </div>
+  <div class="hero-illustration">
+    <a href="{% url 'tracker:add_usage' %}" class="btn btn-primary">Log Usage</a>
+    <a href="{% url 'tracker:analytics' %}" class="btn btn-outline">View Trends</a>
+  </div>
+  <svg class="hero-wave-svg" viewBox="0 0 400 180" fill="none" aria-hidden="true">
+    <path d="M0 95C60 45 120 140 190 95C260 50 320 120 400 70V180H0V95Z" fill="#BAE6FD"/>
+  </svg>
+</section>
+
+<!-- Personalized High-Consumption Suggestions -->
+{% if insights.personalized_suggestions %}
+  <section style="margin-bottom: 24px;">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Personalized Water-Saving Suggestions</h3>
+        <p class="card-subtitle">Based on your highest-consuming household categories</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      {% for item in insights.personalized_suggestions %}
+        <article class="card card-hover" style="border-left: 5px solid {{ item.color }};">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <span class="category-badge cat-{{ item.category }}">{{ item.category }} &middot; {{ item.share }}%</span>
+            <span class="priority-pill">Potential Save: ~{{ item.potential_save }} L</span>
+          </div>
+          <h4 style="margin: 0 0 6px; font-size: 1.02rem; color: var(--navy-900);">{{ item.headline }}</h4>
+          <p style="margin: 0 0 10px; font-size: 0.86rem; color: var(--slate-500);">{{ item.reason }}</p>
+          <div style="background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: 10px; padding: 10px 12px; font-size: 0.87rem; color: var(--navy-900);">
+            <strong>Recommended Action:</strong> {{ item.recommendation }}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<!-- Daily Goal Insight -->
+<section class="goal-alert {{ insights.goal_status.status }}">
+  <div class="goal-alert-left">
+    <div class="goal-alert-icon">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+    </div>
+    <div>
+      <strong>Daily Target Check: {{ insights.goal_status.alert_title }}</strong>
+      <span>{{ insights.goal_status.alert_message }}</span>
+    </div>
+  </div>
+  <a href="{% url 'tracker:settings' %}" class="btn btn-outline btn-sm">Manage Goal</a>
+</section>
+
+<!-- Household Water-Saving Tips Library -->
+<section>
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Household Conservation Tips by Category</h3>
+      <p class="card-subtitle">Priority categories based on your usage appear first</p>
+    </div>
+  </div>
+
+  <div class="quick-range-pills" style="margin-bottom: 18px; margin-top: 0;">
+    <button type="button" class="pill-link active js-tip-filter" data-category="all" style="border:none; cursor:pointer;">All Categories</button>
+    {% for tip_group in insights.curated_tips %}
+      <button type="button" class="pill-link js-tip-filter" data-category="{{ tip_group.category }}" style="border:none; cursor:pointer;">
+        {{ tip_group.category }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div class="grid-3">
+    {% for tip_group in insights.curated_tips %}
+      <article class="card card-hover tip-card js-tip-card" data-category="{{ tip_group.category }}">
+        <div class="card-header" style="margin-bottom: 4px;">
+          <span class="category-badge cat-{{ tip_group.category }}">{{ tip_group.category }}</span>
+          {% if tip_group.is_priority %}
+            <span class="priority-pill">High Usage Area</span>
+          {% elif tip_group.total > 0 %}
+            <span style="font-size: 0.78rem; color: var(--slate-500); font-weight: 600;">{{ tip_group.total|floatformat:0 }} L logged</span>
+          {% endif %}
+        </div>
+        <h4 style="margin: 0; font-size: 1rem; color: var(--navy-900);">{{ tip_group.title }}</h4>
+        <ul class="tip-list">
+          {% for tip in tip_group.tips %}
+            <li>{{ tip }}</li>
+          {% endfor %}
+        </ul>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
