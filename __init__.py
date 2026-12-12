@@ -1,1 +1,1 @@
-"""AquaTrack Django package initialization."""
+default_app_config = "tracker.apps.TrackerConfig"
