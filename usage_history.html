@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Usage History | AquaTrack{% endblock %}
+{% block page_heading %}Water Usage History{% endblock %}
+{% block page_subheading %}Search, filter, edit, or delete your household water records{% endblock %}
+
+{% block content %}
+<!-- Filter & Search Card -->
+<section class="card" style="margin-bottom: 20px;">
+  <form method="get" action="{% url 'tracker:usage_history' %}">
+    <div class="filter-bar">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="filterSearch" class="form-label">Search</label>
+        <input id="filterSearch" type="text" name="q" value="{{ filters.q }}" class="form-input" placeholder="Search description or category...">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="filterCategory" class="form-label">Category</label>
+        <select id="filterCategory" name="category" class="form-input">
+          <option value="">All Categories</option>
+          {% for cat_val, cat_label in categories %}
+            <option value="{{ cat_val }}" {% if filters.category == cat_val %}selected{% endif %}>{{ cat_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="filterStart" class="form-label">From Date</label>
+        <input id="filterStart" type="date" name="start_date" value="{{ filters.start_date }}" class="form-input">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="filterEnd" class="form-label">To Date</label>
+        <input id="filterEnd" type="date" name="end_date" value="{{ filters.end_date }}" class="form-input">
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="{% url 'tracker:usage_history' %}" class="btn btn-outline">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="quick-range-pills">
+    <a href="?range=today" class="pill-link {% if filters.range == 'today' %}active{% endif %}">Today</a>
+    <a href="?range=week" class="pill-link {% if filters.range == 'week' %}active{% endif %}">Last 7 Days</a>
+    <a href="?range=month" class="pill-link {% if filters.range == 'month' %}active{% endif %}">This Month</a>
+    <a href="{% url 'tracker:usage_history' %}" class="pill-link {% if not filters.range and not filters.start_date and not filters.category and not filters.q %}active{% endif %}">All Time</a>
+  </div>
+</section>
+
+<!-- Summary & Records Table -->
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Recorded Entries ({{ filtered_count }})</h3>
+      <p class="card-subtitle">Total volume matching current filters: <strong>{{ filtered_total|floatformat:1 }} Litres</strong></p>
+    </div>
+    <a href="{% url 'tracker:add_usage' %}" class="btn btn-primary btn-sm">+ Add Usage</a>
+  </div>
+
+  {% if records %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Water Used</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+            <tr>
+              <td>{{ rec.date|date:"M d, Y" }}</td>
+              <td><span class="category-badge cat-{{ rec.category }}">{{ rec.category }}</span></td>
+              <td>{{ rec.description|default:"No description" }}</td>
+              <td><span class="litres-pill">{{ rec.amount_litres|floatformat:1 }} L</span></td>
+              <td style="text-align: right;">
+                <div class="action-group">
+                  <button type="button"
+                          class="btn btn-outline btn-sm js-edit-btn"
+                          data-edit-url="{% url 'tracker:edit_usage' rec.pk %}"
+                          data-amount="{{ rec.amount_litres }}"
+                          data-date="{{ rec.date|date:'Y-m-d' }}"
+                          data-category="{{ rec.category }}"
+                          data-description="{{ rec.description|escapejs }}">
+                    Edit
+                  </button>
+                  <button type="button"
+                          class="btn btn-danger btn-sm js-delete-btn"
+                          data-delete-url="{% url 'tracker:delete_usage' rec.pk %}"
+                          data-summary="{{ rec.amount_litres|floatformat:1 }} L ({{ rec.category }} on {{ rec.date|date:'M d, Y' }})">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <div class="pagination">
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <div class="pagination-buttons">
+          {% if page_obj.has_previous %}
+            <a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q|urlencode }}&category={{ filters.category|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}">Previous</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ filters.q|urlencode }}&category={{ filters.category|urlencode }}&start_date={{ filters.start_date|urlencode }}&end_date={{ filters.end_date|urlencode }}">Next</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+      </svg>
+      <h4>No matching records found</h4>
+      <p>Try clearing your filters or log a new water usage entry.</p>
+      <a href="{% url 'tracker:add_usage' %}" class="btn btn-primary" style="margin-top: 8px;">Add Water Usage</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Edit Usage Modal -->
+<div id="editUsageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="editModalTitle">Edit Water Usage Record</h3>
+      <button type="button" class="modal-close js-close-modal" aria-label="Close">&times;</button>
+    </div>
+    <form id="editUsageForm" method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="from_modal" value="1">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="editAmount" class="form-label">Amount (Litres) *</label>
+          <input id="editAmount" type="number" step="0.1" min="0.1" max="100000" name="amount_litres" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label for="editDate" class="form-label">Date *</label>
+          <input id="editDate" type="date" max="{{ today_iso }}" name="date" class="form-input" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="editCategory" class="form-label">Category *</label>
+        <select id="editCategory" name="category" class="form-input" required>
+          {% for cat_val, cat_label in categories %}
+            <option value="{{ cat_val }}">{{ cat_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="editDescription" class="form-label">Description</label>
+        <input id="editDescription" type="text" maxlength="255" name="description" class="form-input">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline js-close-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteUsageModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="deleteModalTitle">Delete Water Record</h3>
+      <button type="button" class="modal-close js-close-modal" aria-label="Close">&times;</button>
+    </div>
+    <p style="margin: 0; color: var(--slate-700);">
+      Are you sure you want to permanently delete this record?
+    </p>
+    <p id="deleteRecordSummary" style="margin: 10px 0 0; font-weight: 700; color: var(--navy-900);"></p>
+    <form id="deleteUsageForm" method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline js-close-modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Delete Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
